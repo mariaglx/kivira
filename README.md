@@ -59,7 +59,7 @@
 
 ## Sobre o projeto
 
-O Kivira é uma plataforma web para atividades pedagógicas com crianças, baseada no sistema LUK: o aluno associa perguntas e respostas arrastando peças para um tabuleiro e, ao conferir, as peças viram e mostram se acertou.
+O Kivira é uma plataforma web para atividades pedagógicas com crianças, baseada no sistema LÜK: o aluno associa perguntas e respostas arrastando peças para um tabuleiro e, ao conferir, as peças viram e mostram se acertou.
 
 A plataforma tem três perfis:
 
@@ -174,6 +174,31 @@ npm test
 
 ---
 
+## Estrutura do projeto
+
+```
+kivira/
+├── frontend/src/
+│   ├── pages/         # telas, separadas por área: auth/, professor/, aluno/, admin/, jogo/
+│   ├── controllers/   # hooks customizados com o estado e a lógica de cada tela (ex.: useJogo, useCriarAtividade)
+│   ├── components/    # componentes de interface: ui/ (Button, Input, Avatar...), layout do painel e componentes por área
+│   ├── services/      # api.js (único ponto de chamada ao back-end), sessao.js (token no localStorage)
+│   └── utils/         # funções auxiliares sem React: curva de XP, leitura da lista de alunos, grade do mosaico, textos da auditoria
+│
+└── backend/
+    ├── main.py        # cria o app FastAPI, configura CORS e registra as rotas
+    ├── routes/        # endpoints, um arquivo por entidade (turma, atividade, aluno, auth...)
+    ├── models/        # tabelas do banco (SQLAlchemy)
+    ├── schemas/       # validação de entrada e saída (Pydantic)
+    ├── services/      # integrações externas (Gemini, Pixabay, Cloudinary) e regras compartilhadas (jogo, relatórios, auditoria, 2FA)
+    ├── core/          # config.py (variáveis de ambiente) e rbac.py (controle de acesso por papel)
+    └── tests/         # testes com unittest em SQLite em memória
+```
+
+Os testes do front-end (Vitest) ficam ao lado do código que testam, como `utils/xp.test.js` e `services/api.test.js`.
+
+---
+
 ## Como executar localmente
 
 ### Pré-requisitos
@@ -271,7 +296,7 @@ TCC desenvolvido em dupla por **Maria Isabel Wirth Marafon** ([@mariaglx](https:
 
 ### Minha parte
 - Design system nas versões professor e aluno (tokens, componentes, regras de responsividade)
-- Front-end em React + Vite com Tailwind e daisyUI, incluindo a arquitetura de pastas (`pages/`, `controllers/`, `components/`, `services/`)
+- Front-end em React + Vite com Tailwind e daisyUI, incluindo a arquitetura de pastas: `pages/` (telas), `controllers/` (hooks com a lógica de cada tela), `components/` (componentes de interface), `services/` (chamadas à API e sessão) e `utils/` (funções auxiliares sem React, como a curva de XP). Detalhes em [Estrutura do projeto](#estrutura-do-projeto)
 - Tabuleiro do aluno com drag and drop e animação 3D
 - Criação e edição de atividades
 - Login e cadastro

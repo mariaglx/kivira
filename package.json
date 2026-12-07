@@ -1,7 +1,7 @@
 {
   "name": "kivira",
   "version": "1.0.0",
-  "description": "Este repositório contém o frontend do **Projeto Kivira** (anteriormente LUK), uma plataforma educacional gamificada voltada para o auxílio no aprendizado infantil, desenvolvida como Trabalho de Conclusão de Curso (TCC) para a graduação em Ciência da Computação.",
+  "description": "Este repositório contém o frontend do **Projeto Kivira** (anteriormente LÜK), uma plataforma educacional gamificada voltada para o auxílio no aprendizado infantil, desenvolvida como Trabalho de Conclusão de Curso (TCC) para a graduação em Ciência da Computação.",
   "main": "index.js",
   "scripts": {
     "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",

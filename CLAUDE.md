@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Kivira (formerly LUK) is a gamified educational platform for children, built as a university capstone (TCC) project. It has two user profiles: **professor** (class/activity management) and **aluno** (student, plays interactive games). The board-game mechanic is based on the LUK pedagogical system.
+Kivira (formerly LÜK) is a gamified educational platform for children, built as a university capstone (TCC) project. It has two user profiles: **professor** (class/activity management) and **aluno** (student, plays interactive games). The board-game mechanic is based on the LÜK pedagogical system.
 
 Monorepo layout:
 - `backend/` — FastAPI (Python) REST API
