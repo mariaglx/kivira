@@ -280,7 +280,7 @@ TCC desenvolvido em dupla por **Maria Isabel Wirth Marafon** ([@mariaglx](https:
 - Integração com o Gemini no back-end FastAPI para gerar questões. Antes avaliei o Llama 3.2 rodando via Ollama, mas descartei: o plano gratuito do Render não tinha processamento suficiente para o modelo
 - Deploy (Vercel, Render e Aiven)
 - Modelagem inicial do banco de dados
-- Testes automatizados do back-end
+- Testes automatizados do back-end e do front-end, e o CI no GitHub Actions (lint, testes e build a cada pull request)
 - Acessibilidade seguindo WCAG AA
 
 ### Parte do Vinícius
