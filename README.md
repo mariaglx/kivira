@@ -142,8 +142,6 @@ A plataforma foi validada com **22 professores** e **39 estudantes**:
 - **97,4% dos estudantes** (38 de 39) jogaram as atividades sozinhos, sem ajuda.
 - Os professores deram **média 4,9 de 5** para a facilidade de uso.
 
-[PREENCHER: onde e quando a validação foi feita, e como os dados foram coletados (questionário, observação etc.)]
-
 ---
 
 ## Testes
@@ -224,7 +222,11 @@ Crie as tabelas no banco vazio (o script aceita a URL como argumento):
 python criar_schema_producao.py "mysql+pymysql://usuario:senha@localhost:3306/kivira"
 ```
 
-[PREENCHER: como popular a tabela `avatar` num banco local — hoje `copiar_avatares.py` copia do banco de teste para o de produção]
+Preencha a tabela `avatar` (uma linha por imagem de `frontend/public/avatares/`). É dela que sai a lista de personagens que alunos e professores escolhem:
+
+```bash
+python popular_avatares.py
+```
 
 Suba a API:
 
