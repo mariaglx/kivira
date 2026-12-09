@@ -25,6 +25,9 @@ OLLAMA_TIMEOUT_SEG = int(os.getenv("OLLAMA_TIMEOUT_SEG", 60))
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")  # API do Gemini, usada para gerar questões via LLM
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
 GEMINI_TIMEOUT_SEG = int(os.getenv("GEMINI_TIMEOUT_SEG", 60))
+# Modelo usado quando o principal está sobrecarregado (503/504 do Google).
+# Deixe vazio no .env para não usar reserva.
+GEMINI_MODELO_RESERVA = os.getenv("GEMINI_MODELO_RESERVA", "gemini-3.5-flash-lite")
 
 # API do Pixabay, usada para buscar imagens na criação de atividade
 API_PIXABAY_URL = os.getenv("API_PIXABAY_URL", "https://pixabay.com/api/")

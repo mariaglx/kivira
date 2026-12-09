@@ -4,6 +4,7 @@
 # expondo a porta 11434) — ver services/ollama_service.py, mantido para uso
 # em desenvolvimento local.
 
+import asyncio
 import json
 import logging
 import httpx
@@ -11,10 +12,17 @@ from google import genai
 from google.genai import types
 from google.genai.errors import APIError, UnknownApiResponseError
 from fastapi import HTTPException
-from core.config import GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_SEG
+from core.config import GEMINI_API_KEY, GEMINI_MODEL, GEMINI_MODELO_RESERVA, GEMINI_TIMEOUT_SEG
 from schemas.ia_geracao import GerarQuestoesSchema, PerguntaRespostaIA, RespostaGeminiSchema
 
 logger = logging.getLogger(__name__)
+
+# Erros em que o problema é do lado do Google (modelo lotado, demorou demais)
+# e não da nossa chave ou do pedido: vale tentar de novo ou trocar de modelo.
+CODIGOS_SOBRECARGA = (500, 503, 504)
+TENTATIVAS_POR_MODELO = 2
+ESPERA_ENTRE_TENTATIVAS_SEG = 2
+
 _client: genai.Client | None = None
 
 
@@ -84,6 +92,47 @@ def extrair_json_da_resposta(texto_resposta: str) -> dict:
         )
 
 
+def _modelos_em_ordem() -> list[str]:
+    modelos = [GEMINI_MODEL]
+    if GEMINI_MODELO_RESERVA and GEMINI_MODELO_RESERVA != GEMINI_MODEL:
+        modelos.append(GEMINI_MODELO_RESERVA)
+    return modelos
+
+
+async def _gerar_com_reserva(client: genai.Client, contents: str, config: types.GenerateContentConfig):
+    # Tenta o modelo principal e, se o Google disser que ele está sobrecarregado,
+    # tenta de novo e depois passa para o modelo reserva.
+    for modelo in _modelos_em_ordem():
+        for tentativa in range(1, TENTATIVAS_POR_MODELO + 1):
+            try:
+                return await client.aio.models.generate_content(model=modelo, contents=contents, config=config)
+            except httpx.HTTPError:
+                # Falha de rede/timeout ao tentar alcançar a API do Gemini (não chega
+                # a virar APIError porque nem retorna uma resposta HTTP completa).
+                raise HTTPException(status_code=503, detail="Não foi possível conectar à API do Gemini. Tente novamente.")
+            except APIError as erro:
+                logger.error("Gemini APIError %s (%s, tentativa %s): %s", erro.code, modelo, tentativa, erro.message)
+                if erro.code == 429:
+                    raise HTTPException(status_code=429, detail="Limite de uso da IA atingido. Aguarde um minuto e tente de novo.")
+                if erro.code in (400, 401, 403, 404):
+                    raise HTTPException(status_code=503, detail="A IA está mal configurada no servidor (chave ou modelo do Gemini inválidos).")
+                if erro.code not in CODIGOS_SOBRECARGA:
+                    raise HTTPException(status_code=502, detail="O Gemini retornou um erro ao gerar as questões.")
+                # 504 já gastou o prazo inteiro esperando: insistir no mesmo
+                # modelo só deixaria o professor esperando mais. Vai pro próximo.
+                if erro.code == 504:
+                    break
+                if tentativa < TENTATIVAS_POR_MODELO:
+                    await asyncio.sleep(ESPERA_ENTRE_TENTATIVAS_SEG)
+            except UnknownApiResponseError:
+                raise HTTPException(status_code=502, detail="O Gemini retornou um erro ao gerar as questões.")
+
+    raise HTTPException(
+        status_code=503,
+        detail="A IA do Google está sobrecarregada agora. Espere alguns minutos e tente de novo.",
+    )
+
+
 async def gerar_questoes_com_ia(dados: GerarQuestoesSchema, serie_ano: str) -> list[PerguntaRespostaIA]:
     quantidade_faltante = dados.quantidade_total - len(dados.questoes_existentes)
     if quantidade_faltante <= 0:
@@ -101,26 +150,7 @@ async def gerar_questoes_com_ia(dados: GerarQuestoesSchema, serie_ano: str) -> l
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
     )
 
-    try:
-        resposta = await client.aio.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=montar_prompt_usuario(dados, serie_ano, quantidade_faltante),
-            config=config,
-        )
-    except httpx.HTTPError:
-        # Falha de rede/timeout ao tentar alcançar a API do Gemini (não chega
-        # a virar APIError porque nem retorna uma resposta HTTP completa).
-        raise HTTPException(status_code=503, detail="Não foi possível conectar à API do Gemini. Tente novamente.")
-    except APIError as erro:
-        logger.error("Gemini APIError %s: %s", erro.code, erro.message)
-        if erro.code == 429:
-            raise HTTPException(status_code=429, detail="Limite de uso da IA atingido. Aguarde um minuto e tente de novo.")
-        if erro.code in (400, 401, 403, 404):
-            raise HTTPException(status_code=503, detail="A IA está mal configurada no servidor (chave ou modelo do Gemini inválidos).")
-        raise HTTPException(status_code=502, detail="O Gemini retornou um erro ao gerar as questões.")
-    except UnknownApiResponseError:
-        raise HTTPException(status_code=502, detail="O Gemini retornou um erro ao gerar as questões.")
-
+    resposta = await _gerar_com_reserva(client, montar_prompt_usuario(dados, serie_ano, quantidade_faltante), config)
     dados_json = extrair_json_da_resposta(resposta.text or "")
 
     questoes_brutas = dados_json.get("questoes", [])
